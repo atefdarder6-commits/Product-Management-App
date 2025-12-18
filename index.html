@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Product Management App</title>
+
+  <!-- Supabase JS CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      padding: 40px;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      flex: 1;
+      padding: 8px;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #ddd;
+      text-align: center;
+    }
+
+    .edit {
+      background: #ffc107;
+      border: none;
+    }
+
+    .delete {
+      background: #dc3545;
+      color: white;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Product Management App</h1>
+
+    <!-- Add Product Form -->
+    <form id="product-form">
+      <input type="text" id="product-name" placeholder="Enter product name" required />
+      <button type="submit">Add Product</button>
+    </form>
+
+    <!-- Products Table -->
+    <table>
+      <thead>
+        <tr>
+          <th>Product Name</th>
+          <th>Edit</th>
+          <th>Delete</th>
+        </tr>
+      </thead>
+      <tbody id="products-table"></tbody>
+    </table>
+  </div>
+
+  <script>
+    /* Supabase Connection */
+    const { createClient } = supabase;
+    const supabaseUrl = 'https://tdxjadmthzdutymesdmp.supabase.co'; // ❗ replace
+    const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRkeGphZG10aHpkdXR5bWVzZG1wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYwNjEzMTAsImV4cCI6MjA4MTYzNzMxMH0.SCqOgkQ-rJ43X9yilzBHsocvP3f30FhCsHNYEI63E5k'; // ❗ replace
+    const supabaseClient = createClient(supabaseUrl, supabaseKey);
+
+    const form = document.getElementById('product-form');
+    const input = document.getElementById('product-name');
+    const tableBody = document.getElementById('products-table');
+
+    /* Fetch Products */
+    async function fetchProducts() {
+      const { data, error } = await supabaseClient
+        .from('products')
+        .select('*')
+        .order('id', { ascending: true });
+
+      if (error) {
+        alert(error.message);
+        return;
+      }
+
+      tableBody.innerHTML = '';
+
+      data.forEach(product => {
+        const row = document.createElement('tr');
+
+        row.innerHTML = `
+          <td>${product.name}</td>
+          <td><button class="edit" onclick="editProduct(${product.id}, '${product.name}')">Edit</button></td>
+          <td><button class="delete" onclick="deleteProduct(${product.id})">Delete</button></td>
+        `;
+
+        tableBody.appendChild(row);
+      });
+    }
+
+    /* Add Product */
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const name = input.value.trim();
+      if (!name) return;
+
+      const { error } = await supabaseClient
+        .from('products')
+        .insert([{ name }]);
+
+      if (error) {
+        alert(error.message);
+      } else {
+        input.value = '';
+        fetchProducts();
+      }
+    });
+
+    /* Edit Product */
+    async function editProduct(id, oldName) {
+      const newName = prompt('Edit product name:', oldName);
+      if (!newName) return;
+
+      const { error } = await supabaseClient
+        .from('products')
+        .update({ name: newName })
+        .eq('id', id);
+
+      if (error) {
+        alert(error.message);
+      } else {
+        fetchProducts();
+      }
+    }
+
+    /* Delete Product */
+    async function deleteProduct(id) {
+      if (!confirm('Are you sure you want to delete this product?')) return;
+
+      const { error } = await supabaseClient
+        .from('products')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        alert(error.message);
+      } else {
+        fetchProducts();
+      }
+    }
+
+    /* Load products on page load */
+    fetchProducts();
+  </script>
+
+</body>
+</html>
